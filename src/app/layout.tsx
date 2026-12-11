@@ -4,12 +4,13 @@ import "./globals.css";
 import { brand } from "@/config/brand.config";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { getSiteUrl } from "@/lib/site-url";
 
 const barlow = Barlow_Condensed({ subsets: ["latin"], weight: ["500","700","800"], variable: "--font-barlow" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(getSiteUrl()),
   title: { default: brand.name, template: `%s | ${brand.name}` },
   description: brand.tagline,
   openGraph: { title: brand.name, description: brand.tagline, type: "website", locale: "pt_BR" },

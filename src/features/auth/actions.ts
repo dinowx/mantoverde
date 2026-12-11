@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hasSupabase } from "@/lib/supabase/server";
 import { supabaseAuth } from "@/lib/supabase/auth";
+import { getSiteUrl } from "@/lib/site-url";
 
 const creds = z.object({ email: z.string().email(), password: z.string().min(8, "Senha com no mínimo 8 caracteres") });
 const back = (p: string, msg: string) => redirect(`${p}?erro=${encodeURIComponent(msg)}`);
@@ -12,7 +13,7 @@ export async function signUp(fd: FormData) {
   const p = creds.safeParse(Object.fromEntries(fd));
   if (!p.success) back("/cadastrar", p.error.issues[0].message);
   const sb = await supabaseAuth();
-  const { error } = await sb.auth.signUp({ ...p.data!, options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback` } });
+  const { error } = await sb.auth.signUp({ ...p.data!, options: { emailRedirectTo: new URL("/auth/callback", getSiteUrl()).toString() } });
   if (error) back("/cadastrar", error.message);
   redirect("/entrar?ok=Verifique seu e-mail para confirmar a conta.");
 }
@@ -33,7 +34,7 @@ export async function signOut() {
 export async function requestPasswordReset(fd: FormData) {
   if (!hasSupabase) back("/recuperar-senha", "Supabase não configurado (.env.local).");
   const p = z.string().email().safeParse(fd.get("email"));
-  if (p.success) await (await supabaseAuth()).auth.resetPasswordForEmail(p.data, { redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/redefinir-senha` });
+  if (p.success) await (await supabaseAuth()).auth.resetPasswordForEmail(p.data, { redirectTo: new URL("/auth/callback?next=/redefinir-senha", getSiteUrl()).toString() });
   // resposta idêntica exista ou não a conta (evita enumeração de e-mails)
   redirect("/recuperar-senha?ok=Se o e-mail existir, enviaremos um link de redefinição.");
 }

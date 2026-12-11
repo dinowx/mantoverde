@@ -2,7 +2,7 @@
 
 Authentication → Providers/Settings
 - [ ] Confirm email: ATIVADO
-- [ ] Site URL = seu domínio; Redirect URLs: `https://SEU_DOMINIO/auth/callback` e `http://localhost:3000/auth/callback`
+- [ ] Site URL = `https://SEU_DOMINIO` (produção, nunca localhost); Redirect URLs: `https://SEU_DOMINIO/auth/callback` e `http://localhost:3000/auth/callback`
 - [ ] Senha mínima 8 e "Leaked password protection" ativado (se disponível no seu plano)
 - [ ] Authentication → Attack Protection → CAPTCHA (Turnstile/hCaptcha) para cadastro
 - [ ] Authentication → Rate Limits: revise limites de e-mail/login
