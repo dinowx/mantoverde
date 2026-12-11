@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getShirts, CATEGORY_LABEL } from "@/lib/shirts";
+import { hasSupabase, supabaseServer } from "@/lib/supabase/server";
+import { supabaseAuth } from "@/lib/supabase/auth";
+import { HoloStage } from "@/components/stage/HoloStage";
+import { Comments } from "@/components/shirt/Comments";
+import { rateShirt } from "@/features/ratings/actions";
+import { setCollectionStatus } from "@/features/collection/actions";
+
+type P = { params: Promise<{ slug: string }> };
+const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const s = await find((await params).slug);
+  if (!s) return {};
+  return { title: s.title, description: `${s.title} — ${s.season ?? ""}`, openGraph: { images: [s.image] } };
+}
+
+export default async function ShirtPage({ params }: P) {
+  const s = await find((await params).slug);
+  if (!s) notFound();
+  let extra: { description?: string; trivia?: string } = {};
+  let myScore: number | null = null, logged = false, myStatus: string | null = null;
+  if (hasSupabase) {
+    const { data } = await supabaseServer().from("shirts").select("description,trivia").eq("id", s.id).maybeSingle();
+    extra = data ?? {};
+    const { data: { user } } = await (await supabaseAuth()).auth.getUser();
+    logged = !!user;
+    if (user) {
+      const { data: r } = await (await supabaseAuth()).from("shirt_ratings").select("score").eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
+      myScore = r ? Number(r.score) : null;
+      const { data: c } = await (await supabaseAuth()).from("shirt_collections").select("status").eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
+      myStatus = c?.status ?? null;
+    }
+  }
+  const info: [string, string | null][] = [["Temporada", s.season], ["Fabricante", s.manufacturer],
+    ["Patrocinador", s.sponsor], ["Categoria", CATEGORY_LABEL[s.category]]];
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: s.title, image: s.image, ...(s.year ? { dateCreated: String(s.year) } : {}), ...(s.avg != null && s.votes > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: s.avg, bestRating: 10, worstRating: 0, ratingCount: s.votes } } : {}) }).replace(/</g, "\\u003c") }} />
+      <HoloStage src={s.image} alt={s.title} />
+      <div className="mt-10 grid gap-10 md:grid-cols-3">
+        <div className="md:col-span-2">
+          {s.demo && <p className="mb-2 text-xs uppercase text-accent">Dados demonstrativos fictícios</p>}
+          <h1 className="font-display text-5xl font-extrabold">{s.title}</h1>
+          <dl className="mt-6 grid grid-cols-2 gap-4">
+            {info.map(([k, v]) => v && <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+          </dl>
+          {extra.description && <p className="mt-6 leading-relaxed text-muted">{extra.description}</p>}
+          {extra.trivia && <><h2 className="mt-6 font-display text-2xl font-bold">Curiosidades</h2><p className="mt-2 text-muted">{extra.trivia}</p></>}
+        </div>
+        <aside className="space-y-4 rounded-xl border border-white/10 bg-surface p-5">
+          <p className="font-display text-4xl font-extrabold text-brand-soft">{s.avg != null ? s.avg.toFixed(1) : "—"}<span className="text-base text-muted"> / 10 · {s.votes} voto(s)</span></p>
+          <p className="text-sm text-muted">{s.owners} têm · {s.wanters} querem</p>
+          {logged && (
+            <form action={setCollectionStatus} className="grid grid-cols-1 gap-2">
+              <input type="hidden" name="shirtId" value={s.id} /><input type="hidden" name="slug" value={s.slug} />
+              {([["have", "Tenho"], ["had", "Já tive"], ["want", "Quero ter"]] as const).map(([v, l]) => (
+                <button key={v} name="status" value={v} aria-pressed={myStatus === v}
+                  className={`rounded-md border py-2 text-sm ${myStatus === v ? "border-accent bg-accent/15 text-accent" : "border-white/20 hover:border-accent"}`}>{l}</button>
+              ))}
+              {myStatus && <button name="status" value="none" className="text-xs text-muted hover:text-ink">Remover da coleção</button>}
+            </form>
+          )}
+          {logged ? (
+            <form action={rateShirt} className="space-y-2">
+              <input type="hidden" name="shirtId" value={s.id} /><input type="hidden" name="slug" value={s.slug} />
+              <label className="block text-sm text-muted">Sua nota (0–10)
+                <input name="score" type="number" min={0} max={10} step={0.5} required defaultValue={myScore ?? undefined}
+                  className="mt-1 w-full rounded-md border border-white/15 bg-void px-3 py-2" /></label>
+              <button className="w-full rounded-md bg-brand py-2 font-semibold text-void">{myScore != null ? "Alterar nota" : "Avaliar"}</button>
+            </form>
+          ) : <a href="/entrar" className="block rounded-md border border-white/20 py-2 text-center text-sm hover:border-accent">Entre para avaliar</a>}
+        </aside>
+      </div>
+      <Comments shirtId={s.id} slug={s.slug} />
+    </div>
+  );
+}
