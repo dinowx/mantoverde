@@ -1,9 +1,9 @@
 // Único lugar para trocar nome, logo e cores da plataforma.
 export const brand = {
-  name: "NOME DO PROJETO",
+  name: "Manto Verde",
   tagline: "O museu digital das camisas do Palmeiras",
   disclaimer: "Projeto independente de colecionadores. Não é o site oficial da Sociedade Esportiva Palmeiras.",
-  logoText: "NP", // substitua por <Image> quando houver logotipo
+  logoText: "MV", // substitua por <Image> quando houver logotipo
   nav: [
     { href: "/museu", label: "Museu" },
     { href: "/ranking", label: "Ranking" },

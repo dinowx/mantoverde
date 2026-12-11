@@ -1,4 +1,4 @@
-# NOME DO PROJETO
+# Manto Verde
 
 Plataforma de museu digital, ranking, coleção e marketplace de camisas. Next.js 15 + React 19 + Tailwind 4 + Supabase.
 
