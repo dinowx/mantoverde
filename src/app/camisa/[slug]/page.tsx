@@ -7,6 +7,7 @@ import { HoloStage } from "@/components/stage/HoloStage";
 import { Comments } from "@/components/shirt/Comments";
 import { rateShirt } from "@/features/ratings/actions";
 import { setCollectionStatus } from "@/features/collection/actions";
+import { getYouTubeVideoId } from "@/lib/youtube";
 
 type P = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
@@ -20,10 +21,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function ShirtPage({ params }: P) {
   const s = await find((await params).slug);
   if (!s) notFound();
-  let extra: { description?: string; trivia?: string } = {};
+  let extra: { description?: string; trivia?: string; video_url?: string | null } = {};
   let myScore: number | null = null, logged = false, myStatus: string | null = null;
   if (hasSupabase) {
-    const { data } = await supabaseServer().from("shirts").select("description,trivia").eq("id", s.id).maybeSingle();
+    const { data } = await supabaseServer().from("shirts").select("description,trivia,video_url").eq("id", s.id).maybeSingle();
     extra = data ?? {};
     const { data: { user } } = await (await supabaseAuth()).auth.getUser();
     logged = !!user;
@@ -36,6 +37,7 @@ export default async function ShirtPage({ params }: P) {
   }
   const info: [string, string | null][] = [["Temporada", s.season], ["Fabricante", s.manufacturer],
     ["Patrocinador", s.sponsor], ["Categoria", CATEGORY_LABEL[s.category]]];
+  const videoId = getYouTubeVideoId(extra.video_url);
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: s.title, image: s.image, ...(s.year ? { dateCreated: String(s.year) } : {}), ...(s.avg != null && s.votes > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: s.avg, bestRating: 10, worstRating: 0, ratingCount: s.votes } } : {}) }).replace(/</g, "\\u003c") }} />
@@ -74,6 +76,22 @@ export default async function ShirtPage({ params }: P) {
           ) : <a href="/entrar" className="block rounded-md border border-white/20 py-2 text-center text-sm hover:border-accent">Entre para avaliar</a>}
         </aside>
       </div>
+      {videoId && (
+        <section className="mt-10">
+          <h2 className="font-display text-2xl font-bold">Vídeo da camisa</h2>
+          <div className="mt-3 aspect-video overflow-hidden rounded-xl border border-white/10 bg-surface">
+            <iframe
+              className="h-full w-full"
+              src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+              title={`Vídeo sobre ${s.title}`}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        </section>
+      )}
       <Comments shirtId={s.id} slug={s.slug} />
     </div>
   );

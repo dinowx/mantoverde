@@ -21,6 +21,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <label className="block text-sm text-muted">Categoria<select name="category" defaultValue={s?.category ?? "home"} className={f}><option value="home">Titular</option><option value="away">Reserva</option><option value="third">Terceiro</option></select></label>
       <label className="block text-sm text-muted">Descrição histórica (somente fatos verificáveis)<textarea name="description" rows={4} defaultValue={s?.description ?? ""} className={f} /></label>
       <label className="block text-sm text-muted">Curiosidades<textarea name="trivia" rows={3} defaultValue={s?.trivia ?? ""} className={f} /></label>
+      {T("video_url", "URL do vídeo no YouTube (opcional)", { type: "url", maxLength: 2048, placeholder: "https://youtu.be/..." })}
       <label className="block text-sm text-muted">Ilustração principal {s?.main_image_url && "(envie outra para substituir)"}<input name="main" type="file" accept="image/jpeg,image/png,image/webp" className={f} /></label>
       <label className="block text-sm text-muted">Galeria (várias)<input name="gallery" type="file" multiple accept="image/jpeg,image/png,image/webp" className={f} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={s?.is_published} /> Publicada</label>

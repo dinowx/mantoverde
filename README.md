@@ -9,7 +9,7 @@ Plataforma de museu digital, ranking, coleção e marketplace de camisas. Next.j
 
 ## Ativar o banco (Supabase)
 1. Crie um projeto em supabase.com.
-2. No SQL Editor, rode em ordem: `supabase/migrations/0001` … `0008`.
+2. No SQL Editor, rode em ordem: `supabase/migrations/0001` … `0009`.
 3. Preencha `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`.
 4. Siga `SECURITY.md` (confirmação de e-mail, URLs de redirect, captcha).
 5. Cadastre-se no site e torne-se admin: `update public.profiles set role='admin' where username='SEU_USUARIO';`
