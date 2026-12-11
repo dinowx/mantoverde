@@ -14,6 +14,7 @@ Plataforma de museu digital, ranking, coleção e marketplace de camisas. Next.j
 4. Siga `SECURITY.md` (confirmação de e-mail, URLs de redirect, captcha).
 5. Cadastre-se no site e torne-se admin: `update public.profiles set role='admin' where username='SEU_USUARIO';`
 6. Em `/admin/camisas`, cadastre suas ilustrações ou importe o CSV em `/admin/importar`.
+7. Em `/admin/estilos`, experimente CSS em uma prévia local; o rascunho fica no navegador e não altera o site publicado.
 
 ## Publicar (Vercel)
 Suba o repositório no GitHub, importe na Vercel e cadastre as mesmas variáveis de ambiente. Atualize `NEXT_PUBLIC_SITE_URL` e as Redirect URLs no Supabase.
