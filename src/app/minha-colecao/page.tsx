@@ -24,8 +24,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <div className="mx-auto max-w-7xl px-4 py-10">
       {sp.erro && <p role="alert" className="mb-4 rounded bg-red-500/15 p-3 text-sm text-red-300">{sp.erro}</p>}
       {sp.ok && <p role="status" className="mb-4 rounded bg-brand/20 p-3 text-sm text-brand-soft">{sp.ok}</p>}
-      <CollectionView username={profile?.username ?? ""} isPublic={!!profile?.collection_public} rows={list} achievements={achievements} favoriteId={profile?.favorite_shirt_id} />
-      <form action={updateProfile} className="mt-12 max-w-md space-y-3 rounded-xl border border-white/10 bg-surface p-5">
+      <CollectionView username={profile?.username ?? ""} isPublic={!!profile?.collection_public} rows={list} achievements={achievements} favoriteId={profile?.favorite_shirt_id} canManageCollection />
+      <form id="configuracoes-do-perfil" action={updateProfile} className="mt-12 max-w-md space-y-3 rounded-xl border border-white/10 bg-surface p-5">
         <h2 className="font-display text-2xl font-bold">Configurações do perfil</h2>
         <label className="block text-sm text-muted">Nome de usuário<input name="username" defaultValue={profile?.username} required className={f} /></label>
         <label className="block text-sm text-muted">Camisa favorita

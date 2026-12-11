@@ -10,5 +10,6 @@ export const brand = {
     { href: "/historia", label: "História" },
     { href: "/marketplace", label: "Marketplace" },
     { href: "/comunidade", label: "Comunidade" },
+    { href: "/quem-somos", label: "Quem somos" },
   ],
 } as const;
