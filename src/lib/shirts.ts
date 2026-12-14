@@ -70,7 +70,9 @@ export async function getShirtsForViewer(f: Filters = {}): Promise<Shirt[]> {
 
   const auth = await supabaseAuth();
   const { data: { user }, error: authError } = await auth.auth.getUser();
-  if (authError) throw new Error(`Não foi possível verificar os desbloqueios: ${authError.message}`);
+  if (authError && authError.name !== "AuthSessionMissingError") {
+    throw new Error(`Não foi possível verificar os desbloqueios: ${authError.message}`);
+  }
   if (!user) return shirts;
 
   const { data: unlocks, error } = await auth.from("shirt_unlocks").select("shirt_id").eq("user_id", user.id);

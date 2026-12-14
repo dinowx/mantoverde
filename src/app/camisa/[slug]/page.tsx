@@ -33,7 +33,9 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
   if (s.isRare) {
     const auth = await supabaseAuth();
     const { data: { user }, error: authError } = await auth.auth.getUser();
-    if (authError) throw new Error(`Não foi possível verificar seu login: ${authError.message}`);
+    if (authError && authError.name !== "AuthSessionMissingError") {
+      throw new Error(`Não foi possível verificar seu login: ${authError.message}`);
+    }
     let unlocked = false;
     if (user) {
       const { data, error } = await auth.from("shirt_unlocks").select("shirt_id")
