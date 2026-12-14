@@ -6,7 +6,17 @@ import { signOut } from "@/features/auth/actions";
 
 export async function Header() {
   let logged = false;
-  if (hasSupabase) logged = !!(await (await supabaseAuth()).auth.getUser()).data.user;
+  let canAccessAdmin = false;
+  if (hasSupabase) {
+    const sb = await supabaseAuth();
+    const { data: { user } } = await sb.auth.getUser();
+    logged = !!user;
+    if (user) {
+      const { data: profile, error } = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (error) throw new Error(`Não foi possível verificar o acesso ao painel: ${error.message}`);
+      canAccessAdmin = profile?.role === "admin" || profile?.role === "moderator";
+    }
+  }
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-void/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
@@ -20,6 +30,7 @@ export async function Header() {
         <div className="flex items-center gap-2 text-sm">
           {logged ? (
             <>
+              {canAccessAdmin && <Link href="/admin" className="rounded-md bg-brand px-3 py-2 font-semibold text-void hover:bg-brand-soft">Painel admin</Link>}
               <Link href="/mensagens" className="rounded-md px-3 py-2 text-muted hover:text-ink">Mensagens</Link>
               <Link href="/minha-colecao" className="rounded-md px-3 py-2 text-muted hover:text-ink">Minha coleção</Link>
               <form action={signOut}><button className="rounded-md border border-white/20 px-3 py-2 hover:border-accent">Sair</button></form>
