@@ -1,11 +1,10 @@
 import { hasSupabase, supabaseServer } from "@/lib/supabase/server";
-import { getShirts } from "@/lib/shirts";
+import { getShirtsForViewer } from "@/lib/shirts";
 import { ShirtGrid } from "@/components/shirt/ShirtGrid";
 export const metadata = { title: "História", description: "Linha do tempo dos uniformes e da história do clube, por período." };
-export const revalidate = 300;
 
 export default async function Page() {
-  const all = await getShirts({ sort: "recent" });
+  const all = (await getShirtsForViewer({ sort: "recent" })).filter((shirt) => shirt.isUnlocked);
   let eras: { id: number; title: string; start_year: number; end_year: number | null; context: string | null }[] = [];
   let events: { id: string; era_id: number; year: number; title: string; body: string | null; source_url: string | null }[] = [];
   if (hasSupabase) {

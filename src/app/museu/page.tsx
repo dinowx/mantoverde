@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getShirts, uniq, CATEGORY_LABEL, type Filters } from "@/lib/shirts";
+import { getShirtsForViewer, uniq, CATEGORY_LABEL, type Filters } from "@/lib/shirts";
 import { ShirtGrid } from "@/components/shirt/ShirtGrid";
 
 export const metadata: Metadata = {
@@ -13,9 +13,10 @@ export default async function Museu({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const f: Filters = { q: sp.q, decade: sp.decade, year: sp.year, manufacturer: sp.manufacturer,
     sponsor: sp.sponsor, category: sp.category, sort: (sp.sort as Filters["sort"]) || "recent" };
-  const [shirts, all] = await Promise.all([getShirts(f), getShirts()]);
-  const decades = [...new Set(all.map((s) => s.year && Math.floor(s.year / 10) * 10).filter(Boolean))].sort() as number[];
-  const years = [...new Set(all.map((s) => s.year).filter(Boolean))].sort() as number[];
+  const [shirts, all] = await Promise.all([getShirtsForViewer(f), getShirtsForViewer()]);
+  const visible = all.filter((s) => s.isUnlocked);
+  const decades = [...new Set(visible.map((s) => s.year && Math.floor(s.year / 10) * 10).filter(Boolean))].sort() as number[];
+  const years = [...new Set(visible.map((s) => s.year).filter(Boolean))].sort() as number[];
 
   const Select = ({ name, label, opts }: { name: string; label: string; opts: [string, string][] }) => (
     <label className="text-xs text-muted">{label}
@@ -36,8 +37,8 @@ export default async function Museu({ searchParams }: { searchParams: Promise<Re
         </label>
         <Select name="decade" label="Década" opts={decades.map((d) => [String(d), `${d}s`])} />
         <Select name="year" label="Ano" opts={years.map((y) => [String(y), String(y)])} />
-        <Select name="manufacturer" label="Fabricante" opts={uniq(all, "manufacturer").map((m) => [m, m])} />
-        <Select name="sponsor" label="Patrocinador" opts={uniq(all, "sponsor").map((m) => [m, m])} />
+        <Select name="manufacturer" label="Fabricante" opts={uniq(visible, "manufacturer").map((m) => [m, m])} />
+        <Select name="sponsor" label="Patrocinador" opts={uniq(visible, "sponsor").map((m) => [m, m])} />
         <Select name="category" label="Categoria" opts={Object.entries(CATEGORY_LABEL)} />
         <label className="text-xs text-muted">Ordenar
           <select name="sort" defaultValue={f.sort} className={`${field} mt-1`}>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/permissions";
 import { parseCsv } from "@/lib/csv";
 import { getYouTubeVideoId } from "@/lib/youtube";
+import { readRareQuizForm } from "@/lib/rare-shirts";
 
 const enc = encodeURIComponent;
 const uuid = z.string().uuid();
@@ -15,7 +16,7 @@ const shirtSchema = z.object({
   season: z.string().trim().max(40).optional(), manufacturer: z.string().trim().max(80).optional(),
   sponsor: z.string().trim().max(80).optional(), category: z.enum(["home", "away", "third"]),
   description: z.string().trim().max(5000).optional(), trivia: z.string().trim().max(3000).optional(),
-  video_url: z.string().trim().max(2048).optional(),
+  video_url: z.string().trim().max(2048).optional(), is_rare: z.enum(["on"]).optional(),
 }).superRefine(({ video_url }, ctx) => {
   if (video_url && !getYouTubeVideoId(video_url)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["video_url"], message: "Informe uma URL válida do YouTube." });
@@ -30,10 +31,15 @@ export async function saveShirt(fd: FormData) {
   const p = shirtSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) redirect(`${back}?erro=${enc(p.error.issues[0].message)}`);
   const d = p.data;
+  const isRare = fd.get("is_rare") === "on";
+  const quiz = readRareQuizForm(fd);
+  if (isRare && !quiz.success) {
+    redirect(`${back}?erro=${enc(`Quiz inválido: ${quiz.error.issues[0].message}`)}`);
+  }
   const row: Record<string, unknown> = {
     slug: d.slug, title: d.title, year: d.year === "" || d.year == null ? null : Number(d.year), season: nul(d.season),
     manufacturer: nul(d.manufacturer), sponsor: nul(d.sponsor), category: d.category, description: nul(d.description), trivia: nul(d.trivia), video_url: nul(d.video_url),
-    is_published: fd.get("published") === "on", is_featured: fd.get("featured") === "on",
+    is_published: fd.get("published") === "on", is_featured: fd.get("featured") === "on", is_rare: isRare,
   };
   const up = async (f: File) => {
     if (!OK[f.type] || f.size > 8 * 1024 * 1024) redirect(`${back}?erro=${enc("Imagens: JPG, PNG ou WebP até 8 MB.")}`);
@@ -48,6 +54,11 @@ export async function saveShirt(fd: FormData) {
   const q = id ? sb.from("shirts").update(row).eq("id", uuid.parse(id)).select("id").single() : sb.from("shirts").insert(row).select("id").single();
   const { data, error } = await q;
   if (error || !data) redirect(`${back}?erro=${enc(error?.code === "23505" ? "Slug já existe." : "Erro ao salvar.")}`);
+  const { error: quizError } = await sb.rpc("save_shirt_quiz", {
+    p_shirt_id: data.id,
+    p_questions: isRare ? quiz.data : null,
+  });
+  if (quizError) redirect(`${back}?erro=${enc(`Camisa salva, mas não foi possível salvar o quiz: ${quizError.message}`)}`);
   for (const g of fd.getAll("gallery")) if (g instanceof File && g.size > 0) await sb.from("shirt_images").insert({ shirt_id: data!.id, url: await up(g) });
   revalidatePath(`/camisa/${d.slug}`); revalidatePath("/museu"); revalidatePath("/");
   redirect(`/admin/camisas?ok=${enc("Camisa salva.")}`);

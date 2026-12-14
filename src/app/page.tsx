@@ -4,7 +4,7 @@ import { HoloStage } from "@/components/stage/HoloStage";
 import { ShirtGrid } from "@/components/shirt/ShirtGrid";
 import { ButtonLink } from "@/components/ui/Button";
 import { RecentListings } from "@/components/marketplace/RecentListings";
-import { getShirts } from "@/lib/shirts";
+import { getShirtsForViewer } from "@/lib/shirts";
 
 function Section({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
@@ -20,10 +20,10 @@ function Section({ title, href, children }: { title: string; href: string; child
 
 export default async function Home() {
   const [recent, rated, popular, wanted] = await Promise.all([
-    getShirts({ sort: "recent" }), getShirts({ sort: "rating" }), getShirts({ sort: "popular" }), getShirts(),
+    getShirtsForViewer({ sort: "recent" }), getShirtsForViewer({ sort: "rating" }), getShirtsForViewer({ sort: "popular" }), getShirtsForViewer(),
   ]);
   const desired = [...wanted].sort((a, b) => b.wanters - a.wanters);
-  const hero = wanted.find((s) => s.featured) ?? rated[0];
+  const hero = wanted.find((s) => s.featured && s.isUnlocked) ?? rated.find((s) => s.isUnlocked);
   return (
     <>
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 md:grid-cols-2">

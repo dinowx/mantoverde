@@ -1,9 +1,10 @@
 import { hasSupabase, supabaseServer } from "@/lib/supabase/server";
+import { supabaseAuth } from "@/lib/supabase/auth";
 
 export type Shirt = {
   id: string; slug: string; title: string; year: number | null; season: string | null;
   manufacturer: string | null; sponsor: string | null; category: "home" | "away" | "third";
-  image: string; avg: number | null; votes: number; owners: number; wanters: number; demo: boolean; featured: boolean;
+  image: string; avg: number | null; votes: number; owners: number; wanters: number; demo: boolean; featured: boolean; isRare: boolean; isUnlocked: boolean;
 };
 export type Filters = {
   q?: string; decade?: string; year?: string; manufacturer?: string; sponsor?: string;
@@ -25,7 +26,7 @@ const DEMO: Shirt[] = [
   id: `demo-${i+1}`, slug: `demo-${i+1}`, title: `Camisa demonstrativa ${i+1}`, year: y as number,
   season: `${y} (fictício)`, manufacturer: m as string, sponsor: s as string,
   category: c as Shirt["category"], image: IMG, avg: a as number, votes: v as number,
-  owners: o as number, wanters: w as number, demo: true, featured: i === 5,
+  owners: o as number, wanters: w as number, demo: true, featured: i === 5, isRare: false, isUnlocked: true,
 }));
 
 function apply(list: Shirt[], f: Filters) {
@@ -48,7 +49,7 @@ export async function getShirts(f: Filters = {}): Promise<Shirt[]> {
   if (!hasSupabase) return apply(DEMO, f);
   const sb = supabaseServer();
   const [{ data: shirts }, { data: ranks }] = await Promise.all([
-    sb.from("shirts").select("id,slug,title,year,season,manufacturer,sponsor,category,main_image_url,is_featured").eq("is_published", true),
+    sb.from("shirts").select("id,slug,title,year,season,manufacturer,sponsor,category,main_image_url,is_featured,is_rare").eq("is_published", true),
     sb.from("shirt_rankings").select("shirt_id,avg_score,votes,owners,wanters"),
   ]);
   const rk = new Map((ranks ?? []).map((r) => [r.shirt_id, r]));
@@ -57,9 +58,28 @@ export async function getShirts(f: Filters = {}): Promise<Shirt[]> {
     return { id: s.id, slug: s.slug, title: s.title, year: s.year, season: s.season,
       manufacturer: s.manufacturer, sponsor: s.sponsor, category: s.category, image: s.main_image_url,
       avg: r?.avg_score != null ? Number(r.avg_score) : null, votes: Number(r?.votes ?? 0),
-      owners: Number(r?.owners ?? 0), wanters: Number(r?.wanters ?? 0), demo: false, featured: !!s.is_featured };
+      owners: Number(r?.owners ?? 0), wanters: Number(r?.wanters ?? 0), demo: false, featured: !!s.is_featured,
+      isRare: !!s.is_rare, isUnlocked: !s.is_rare };
   });
   return apply(list, f);
+}
+
+export async function getShirtsForViewer(f: Filters = {}): Promise<Shirt[]> {
+  const shirts = await getShirts(f);
+  if (!hasSupabase) return shirts;
+
+  const auth = await supabaseAuth();
+  const { data: { user }, error: authError } = await auth.auth.getUser();
+  if (authError) throw new Error(`Não foi possível verificar os desbloqueios: ${authError.message}`);
+  if (!user) return shirts;
+
+  const { data: unlocks, error } = await auth.from("shirt_unlocks").select("shirt_id").eq("user_id", user.id);
+  if (error) throw new Error(`Não foi possível carregar os desbloqueios: ${error.message}`);
+  const unlocked = new Set((unlocks ?? []).map((row) => row.shirt_id));
+  return shirts.map((shirt) => ({
+    ...shirt,
+    isUnlocked: !shirt.isRare || unlocked.has(shirt.id),
+  }));
 }
 
 export const uniq = (l: Shirt[], k: "manufacturer" | "sponsor") =>

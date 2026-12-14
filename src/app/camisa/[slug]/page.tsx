@@ -8,6 +8,8 @@ import { Comments } from "@/components/shirt/Comments";
 import { rateShirt } from "@/features/ratings/actions";
 import { setCollectionStatus } from "@/features/collection/actions";
 import { getYouTubeVideoId } from "@/lib/youtube";
+import { RareShirtQuiz } from "@/components/shirt/RareShirtQuiz";
+import { publicRareQuizSchema } from "@/lib/rare-shirts";
 
 type P = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
@@ -15,12 +17,49 @@ const find = async (slug: string) => (await getShirts()).find((s) => s.slug === 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const s = await find((await params).slug);
   if (!s) return {};
+  if (s.isRare) return {
+    title: "Camisa rara — quiz",
+    description: "Acerte o quiz para desbloquear os detalhes desta camisa rara.",
+    robots: { index: false, follow: false },
+  };
   return { title: s.title, description: `${s.title} — ${s.season ?? ""}`, openGraph: { images: [s.image] } };
 }
 
-export default async function ShirtPage({ params }: P) {
+export default async function ShirtPage({ params, searchParams }: P & { searchParams: Promise<{ quiz?: string }> }) {
   const s = await find((await params).slug);
   if (!s) notFound();
+  const sp = await searchParams;
+  if (s.isRare) {
+    const auth = await supabaseAuth();
+    const { data: { user }, error: authError } = await auth.auth.getUser();
+    if (authError) throw new Error(`Não foi possível verificar seu login: ${authError.message}`);
+    let unlocked = false;
+    if (user) {
+      const { data, error } = await auth.from("shirt_unlocks").select("shirt_id")
+        .eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
+      if (error) throw new Error(`Não foi possível verificar o desbloqueio: ${error.message}`);
+      unlocked = !!data;
+    }
+    if (!unlocked) {
+      const { data, error } = await auth.rpc("get_shirt_quiz", { p_shirt_id: s.id });
+      if (error) throw new Error(`Não foi possível carregar o quiz: ${error.message}`);
+      const parsed = publicRareQuizSchema.safeParse(data);
+      if (!parsed.success) throw new Error("O quiz desta camisa rara está inválido.");
+      if (parsed.data.length !== 5) {
+        return (
+          <div className="mx-auto max-w-7xl px-4 py-10">
+            <p role="alert" className="rounded-lg border border-white/10 bg-surface p-6">O quiz desta camisa ainda está sendo preparado. Tente novamente mais tarde.</p>
+          </div>
+        );
+      }
+      return (
+        <div className="mx-auto max-w-7xl px-4 py-10">
+          <RareShirtQuiz shirtId={s.id} slug={s.slug} questions={parsed.data}
+            loggedIn={!!user} result={sp.quiz === "incorreto" || sp.quiz === "invalido" ? sp.quiz : undefined} />
+        </div>
+      );
+    }
+  }
   let extra: { description?: string; trivia?: string; video_url?: string | null } = {};
   let myScore: number | null = null, logged = false, myStatus: string | null = null;
   if (hasSupabase) {
@@ -44,6 +83,7 @@ export default async function ShirtPage({ params }: P) {
       <HoloStage src={s.image} alt={s.title} />
       <div className="mt-10 grid gap-10 md:grid-cols-3">
         <div className="md:col-span-2">
+          {s.isRare && sp.quiz === "liberada" && <p role="status" className="mb-4 rounded-md bg-brand/20 p-3 text-sm text-brand-soft">Quiz acertado! Camisa desbloqueada para sua conta.</p>}
           {s.demo && <p className="mb-2 text-xs uppercase text-accent">Dados demonstrativos fictícios</p>}
           <h1 className="font-display text-5xl font-extrabold">{s.title}</h1>
           <dl className="mt-6 grid grid-cols-2 gap-4">

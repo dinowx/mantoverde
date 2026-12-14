@@ -24,7 +24,8 @@ export async function signIn(fd: FormData) {
   const sb = await supabaseAuth();
   const { error } = await sb.auth.signInWithPassword(p.data!);
   if (error) back("/entrar", "E-mail ou senha inválidos, ou e-mail não confirmado.");
-  redirect("/");
+  const next = z.string().regex(/^\/camisa\/[a-z0-9-]+$/).safeParse(fd.get("next"));
+  redirect(next.success ? next.data : "/");
 }
 export async function signOut() {
   if (hasSupabase) await (await supabaseAuth()).auth.signOut();
