@@ -10,6 +10,7 @@ import { setCollectionStatus } from "@/features/collection/actions";
 import { getYouTubeVideoId } from "@/lib/youtube";
 import { RareShirtQuiz } from "@/components/shirt/RareShirtQuiz";
 import { publicRareQuizSchema } from "@/lib/rare-shirts";
+import { TryOnGuide } from "@/components/shirt/TryOnGuide";
 
 type P = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
@@ -81,6 +82,7 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
     <div className="mx-auto max-w-7xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: s.title, image: s.image, ...(s.year ? { dateCreated: String(s.year) } : {}), ...(s.avg != null && s.votes > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: s.avg, bestRating: 10, worstRating: 0, ratingCount: s.votes } } : {}) }).replace(/</g, "\\u003c") }} />
       <HoloStage src={s.image} alt={s.title} />
+      <TryOnGuide imageUrl={s.image} />
       <div className="mt-10 grid gap-10 md:grid-cols-3">
         <div className="md:col-span-2">
           {s.isRare && sp.quiz === "liberada" && <p role="status" className="mb-4 rounded-md bg-brand/20 p-3 text-sm text-brand-soft">Quiz acertado! Camisa desbloqueada para sua conta.</p>}
