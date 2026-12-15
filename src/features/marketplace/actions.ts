@@ -90,6 +90,25 @@ export async function startConversation(fd: FormData) {
   redirect(cid ? `/mensagens/${cid}` : `/marketplace/${id}`);
 }
 
+export async function startMemberConversation(fd: FormData) {
+  const { sb, user } = await me();
+  const profileId = z.string().uuid().parse(fd.get("profileId"));
+  const username = z.string().min(1).parse(fd.get("username"));
+  if (profileId === user.id) redirect(`/colecionadores/${username}`);
+  const { data: existing } = await sb.from("conversations")
+    .select("id")
+    .is("listing_id", null)
+    .or(`and(buyer_id.eq.${user.id},seller_id.eq.${profileId}),and(buyer_id.eq.${profileId},seller_id.eq.${user.id})`)
+    .maybeSingle();
+  if (existing) redirect(`/mensagens/${existing.id}`);
+  const { data: conversation, error } = await sb.from("conversations")
+    .insert({ buyer_id: user.id, seller_id: profileId, listing_id: null })
+    .select("id")
+    .single();
+  if (error || !conversation) redirect(`/colecionadores/${username}?erro=${enc("Não foi possível iniciar a conversa.")}`);
+  redirect(`/mensagens/${conversation.id}`);
+}
+
 export async function sendMessage(fd: FormData) {
   const { sb, user } = await me();
   const p = z.object({ id: z.string().uuid(), body: z.string().trim().min(1).max(2000) }).safeParse(Object.fromEntries(fd));

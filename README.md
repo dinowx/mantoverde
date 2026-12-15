@@ -17,6 +17,7 @@ Plataforma de museu digital, ranking, coleção e marketplace de camisas. Next.j
 7. Para uma camisa rara, edite-a em `/admin/camisas`, marque “Camisa rara” e preencha as cinco perguntas, três alternativas e a resposta correta de cada uma. A camisa aparece no catálogo atual; os detalhes só são desbloqueados por usuários conectados que acertarem o quiz. Para adicionar mais raras, cadastre outras camisas pelo mesmo painel.
 8. Ao cadastrar ou editar uma camisa, use o campo “Títulos conquistados com esta camisa” para informar uma conquista por linha. Os títulos aparecem no catálogo e na página da camisa.
 9. Em `/admin/estilos`, experimente CSS em uma prévia local; o rascunho fica no navegador e não altera o site publicado.
+10. Coleções públicas podem receber curtidas e iniciar uma conversa direta com o colecionador. Converse sempre pela área `/mensagens`; mensagens são privadas entre os participantes.
 
 ## Publicar (Vercel)
 Suba o repositório no GitHub, importe na Vercel e cadastre as variáveis de ambiente. Em produção, a origem do domínio é obtida das variáveis de sistema da Vercel; localmente, use `NEXT_PUBLIC_SITE_URL=http://localhost:3000`. No Supabase, defina o Site URL com o domínio de produção e adicione `https://SEU_DOMINIO/auth/callback` às Redirect URLs permitidas (além do callback local para desenvolvimento).

@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ShareCollectionCard } from "@/components/collection/ShareCollectionCard";
+import { toggleCollectionLike } from "@/features/collection/actions";
+import { startMemberConversation } from "@/features/marketplace/actions";
 
 export type Row = { status: "have" | "had" | "want"; shirts: { id: string; slug: string; title: string; year: number | null; season: string | null; main_image_url: string } };
-type Props = { username: string; isPublic: boolean; rows: Row[]; achievements: { title: string; description: string | null }[]; favoriteId?: string | null; canManageCollection?: boolean };
+type Props = { username: string; isPublic: boolean; rows: Row[]; achievements: { title: string; description: string | null }[]; favoriteId?: string | null; canManageCollection?: boolean; profileId?: string; liked?: boolean; likeCount?: number; loggedIn?: boolean };
 
 const TABS = [["have", "Tenho atualmente"], ["had", "Já tive"], ["want", "Quero ter"]] as const;
 
-export function CollectionView({ username, isPublic, rows, achievements, favoriteId, canManageCollection = false }: Props) {
+export function CollectionView({ username, isPublic, rows, achievements, favoriteId, canManageCollection = false, profileId, liked = false, likeCount = 0, loggedIn = false }: Props) {
   const have = rows.filter((r) => r.status === "have");
   const decades = [...new Set(have.map((r) => r.shirts.year && Math.floor(r.shirts.year / 10) * 10).filter(Boolean))].sort() as number[];
   const fav = rows.find((r) => r.shirts.id === favoriteId)?.shirts;
@@ -23,6 +25,28 @@ export function CollectionView({ username, isPublic, rows, achievements, favorit
           <h1 className="font-display text-4xl font-extrabold">@{username}</h1>
           <p className="text-sm text-muted">{have.length} camisa(s) na coleção · {decades.length ? decades.map((d) => `${d}s`).join(", ") : "nenhuma década ainda"} · coleção {isPublic ? "pública" : "privada"}</p>
         </div>
+        {profileId && !canManageCollection && isPublic && (
+          <div className="ml-auto flex flex-wrap gap-2">
+            {loggedIn ? (
+              <>
+                <form action={toggleCollectionLike}>
+                  <input type="hidden" name="profileId" value={profileId} />
+                  <input type="hidden" name="username" value={username} />
+                  <button aria-pressed={liked} className="rounded-md border border-white/20 px-4 py-2 text-sm hover:border-accent">
+                    {liked ? "♥ Curtido" : "♡ Curtir"} · {likeCount}
+                  </button>
+                </form>
+                <form action={startMemberConversation}>
+                  <input type="hidden" name="profileId" value={profileId} />
+                  <input type="hidden" name="username" value={username} />
+                  <button className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-void">Enviar mensagem</button>
+                </form>
+              </>
+            ) : (
+              <Link href="/entrar" className="rounded-md border border-white/20 px-4 py-2 text-sm hover:border-accent">Entre para curtir ou enviar mensagem</Link>
+            )}
+          </div>
+        )}
         {fav && <Link href={`/camisa/${fav.slug}`} className="ml-auto text-sm text-accent hover:underline">Favorita: {fav.title}</Link>}
       </div>
       {isPublic ? (

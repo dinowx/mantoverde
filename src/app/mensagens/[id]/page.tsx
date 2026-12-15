@@ -7,12 +7,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const sb = await supabaseAuth();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/entrar");
-  const { data: c } = await sb.from("conversations").select("id, listings(title)").eq("id", id).maybeSingle();
+  const { data: c } = await sb.from("conversations")
+    .select("id,buyer_id,seller_id,listings(title)")
+    .eq("id", id)
+    .maybeSingle();
   if (!c) notFound(); // RLS: só os dois participantes enxergam
+  const conversation = c as unknown as { id: string; buyer_id: string; seller_id: string; listings: { title: string } | null };
+  let title = conversation.listings?.title ?? "Conversa";
+  if (!conversation.listings) {
+    const memberId = conversation.buyer_id === user.id ? conversation.seller_id : conversation.buyer_id;
+    const { data: member } = await sb.from("profiles").select("username").eq("id", memberId).maybeSingle();
+    if (member) title = `Conversa com @${member.username}`;
+  }
   const { data: msgs } = await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id", id).order("created_at");
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="font-display text-3xl font-extrabold">{(c as unknown as { listings: { title: string } | null }).listings?.title ?? "Conversa"}</h1>
+      <h1 className="font-display text-3xl font-extrabold">{title}</h1>
       <p className="mt-1 text-xs text-muted">Nunca compartilhe senhas ou dados bancários. Atualize a página para ver novas mensagens.</p>
       <ul className="mt-6 space-y-2">
         {(msgs ?? []).map((m) => (

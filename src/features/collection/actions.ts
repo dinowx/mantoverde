@@ -45,3 +45,23 @@ export async function updateProfile(fd: FormData) {
   revalidatePath("/minha-colecao");
   redirect("/minha-colecao?ok=Perfil salvo.");
 }
+
+export async function toggleCollectionLike(fd: FormData) {
+  const p = z.object({ profileId: z.string().uuid(), username: z.string().min(1) }).safeParse(Object.fromEntries(fd));
+  if (!p.success) redirect("/comunidade");
+  const { sb, user } = await me();
+  if (p.data.profileId === user.id) redirect(`/colecionadores/${p.data.username}`);
+  const { data: existing } = await sb.from("collection_likes")
+    .select("collection_owner_id")
+    .eq("collection_owner_id", p.data.profileId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (existing) {
+    await sb.from("collection_likes").delete()
+      .eq("collection_owner_id", p.data.profileId)
+      .eq("user_id", user.id);
+  } else {
+    await sb.from("collection_likes").insert({ collection_owner_id: p.data.profileId, user_id: user.id });
+  }
+  revalidatePath(`/colecionadores/${p.data.username}`);
+}
