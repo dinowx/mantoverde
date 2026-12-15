@@ -11,6 +11,7 @@ export function Footer() {
         </div>
         <nav aria-label="Rodapé" className="grid grid-cols-2 gap-2 text-sm text-muted">
           {brand.nav.map((n) => <Link key={n.href} href={n.href} className="hover:text-ink">{n.label}</Link>)}
+          <Link href="/manual" className="hover:text-ink">Manual do usuário</Link>
           <Link href="/privacidade" className="hover:text-ink">Privacidade</Link>
           <Link href="/termos" className="hover:text-ink">Termos de uso</Link>
         </nav>
