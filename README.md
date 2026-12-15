@@ -23,4 +23,4 @@ Plataforma de museu digital, ranking, coleção e marketplace de camisas. Next.j
 Suba o repositório no GitHub, importe na Vercel e cadastre as variáveis de ambiente. Em produção, a origem do domínio é obtida das variáveis de sistema da Vercel; localmente, use `NEXT_PUBLIC_SITE_URL=http://localhost:3000`. No Supabase, defina o Site URL com o domínio de produção e adicione `https://SEU_DOMINIO/auth/callback` às Redirect URLs permitidas (além do callback local para desenvolvimento).
 
 ## Trocar a identidade
-Edite `src/config/brand.config.ts` (nome, slogan, logo) e as cores em `src/app/globals.css`.
+Edite `src/config/brand.config.ts` (nome, slogan, caminho do logo em `public/`) e as cores em `src/app/globals.css`.

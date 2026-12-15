@@ -3,7 +3,7 @@ export const brand = {
   name: "Manto Verde",
   tagline: "O museu digital das camisas do Palmeiras",
   disclaimer: "Projeto independente de colecionadores. Não é o site oficial da Sociedade Esportiva Palmeiras.",
-  logoText: "MV", // substitua por <Image> quando houver logotipo
+  logoSrc: "/logo-manto.png",
   nav: [
     { href: "/museu", label: "Museu" },
     { href: "/ranking", label: "Ranking" },

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { brand } from "@/config/brand.config";
 import { hasSupabase } from "@/lib/supabase/server";
 import { supabaseAuth } from "@/lib/supabase/auth";
@@ -20,9 +21,8 @@ export async function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-void/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 font-display text-xl font-extrabold tracking-wide">
-          <span className="grid h-9 w-9 place-items-center rounded-md bg-brand text-void">{brand.logoText}</span>
-          <span className="hidden sm:inline">{brand.name}</span>
+        <Link href="/" aria-label={brand.name} className="flex shrink-0 items-center">
+          <Image src={brand.logoSrc} alt={brand.name} width={345} height={48} priority className="h-auto w-[120px] sm:w-[160px] md:w-[180px]" />
         </Link>
         <nav aria-label="Principal" className="hidden gap-6 text-sm md:flex">
           {brand.nav.map((n) => <Link key={n.href} href={n.href} className="text-muted transition hover:text-ink">{n.label}</Link>)}
