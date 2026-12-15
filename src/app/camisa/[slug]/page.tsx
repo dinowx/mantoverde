@@ -93,6 +93,18 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
           <dl className="mt-6 grid grid-cols-2 gap-4">
             {info.map(([k, v]) => v && <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
           </dl>
+          {!!s.titles.length && (
+            <section className="mt-6">
+              <h2 className="font-display text-2xl font-bold">Títulos conquistados com esta camisa</h2>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {s.titles.map((title) => (
+                  <li key={title} className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 font-semibold">
+                    <span aria-hidden="true">🏆</span>{title}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {extra.description && <p className="mt-6 leading-relaxed text-muted">{extra.description}</p>}
           {extra.trivia && <><h2 className="mt-6 font-display text-2xl font-bold">Curiosidades</h2><p className="mt-2 text-muted">{extra.trivia}</p></>}
         </div>

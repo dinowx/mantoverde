@@ -16,6 +16,7 @@ const shirtSchema = z.object({
   season: z.string().trim().max(40).optional(), manufacturer: z.string().trim().max(80).optional(),
   sponsor: z.string().trim().max(80).optional(), category: z.enum(["home", "away", "third"]),
   description: z.string().trim().max(5000).optional(), trivia: z.string().trim().max(3000).optional(),
+  related_titles: z.string().trim().max(3000).optional(),
   video_url: z.string().trim().max(2048).optional(), is_rare: z.enum(["on"]).optional(),
 }).superRefine(({ video_url }, ctx) => {
   if (video_url && !getYouTubeVideoId(video_url)) {
@@ -23,6 +24,10 @@ const shirtSchema = z.object({
   }
 });
 const nul = (v?: string) => (v && v.length ? v : null);
+const parseTitles = (value?: string) => {
+  const titles = (value ?? "").split(/\r?\n|[;|]/).map((title) => title.trim()).filter(Boolean);
+  return [...new Set(titles)].slice(0, 30);
+};
 
 export async function saveShirt(fd: FormData) {
   const { sb } = await requireRole(["admin"]);
@@ -39,6 +44,7 @@ export async function saveShirt(fd: FormData) {
   const row: Record<string, unknown> = {
     slug: d.slug, title: d.title, year: d.year === "" || d.year == null ? null : Number(d.year), season: nul(d.season),
     manufacturer: nul(d.manufacturer), sponsor: nul(d.sponsor), category: d.category, description: nul(d.description), trivia: nul(d.trivia), video_url: nul(d.video_url),
+    related_titles: parseTitles(d.related_titles),
     is_published: fd.get("published") === "on", is_featured: fd.get("featured") === "on", is_rare: isRare,
   };
   const up = async (f: File) => {
@@ -83,6 +89,7 @@ export async function importCsv(fd: FormData) {
     const d = p.data;
     ok.push({ slug: d.slug, title: d.title, year: d.year === "" || d.year == null ? null : Number(d.year), season: nul(d.season),
       manufacturer: nul(d.manufacturer), sponsor: nul(d.sponsor), category: d.category, description: nul(d.description), trivia: nul(d.trivia), video_url: nul(d.video_url),
+      related_titles: parseTitles(r.related_titles),
       main_image_url: r.image_url || "/demo/placeholder-shirt.svg", is_published: false });
   });
   if (ok.length) { const { error } = await sb.from("shirts").upsert(ok, { onConflict: "slug" }); if (error) redirect(`/admin/importar?erro=${enc(error.message)}`); }

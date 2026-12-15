@@ -8,7 +8,7 @@ export function ShirtGrid({ shirts }: { shirts: Shirt[] }) {
       {shirts.map((s) => (
         <ShirtCard key={s.id} s={{ slug: s.slug, title: s.title, season: s.season ?? String(s.year ?? ""),
           image: s.image, manufacturer: s.manufacturer ?? undefined, avg: s.avg, votes: s.votes, demo: s.demo,
-          isRare: s.isRare, isUnlocked: s.isUnlocked }} />
+          titles: s.titles, isRare: s.isRare, isUnlocked: s.isUnlocked }} />
       ))}
     </div>
   );

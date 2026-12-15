@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 
 export type ShirtCardData = {
   slug: string; title: string; season: string; image: string;
-  manufacturer?: string; avg?: number | null; votes?: number; demo?: boolean; isRare?: boolean; isUnlocked?: boolean;
+  manufacturer?: string; titles?: string[]; avg?: number | null; votes?: number; demo?: boolean; isRare?: boolean; isUnlocked?: boolean;
 };
 
 export function ShirtCard({ s }: { s: ShirtCardData }) {
@@ -31,6 +31,7 @@ export function ShirtCard({ s }: { s: ShirtCardData }) {
           <Image src={s.image} alt={s.title} fill sizes="(max-width:768px) 50vw, 25vw" className="object-contain p-4 transition group-hover:scale-105" />
           {s.demo && <span className="absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[10px] uppercase text-accent">Demo fictício</span>}
           {s.isRare && <span className="absolute right-2 top-2 rounded bg-brand px-2 py-1 text-[10px] font-bold uppercase text-void">Rara · quiz</span>}
+          {!!s.titles?.length && <span className="absolute bottom-2 left-2 rounded-md border border-accent/40 bg-void/85 px-2 py-1 text-[10px] font-bold text-accent">🏆 {s.titles.length} título{s.titles.length === 1 ? "" : "s"}</span>}
         </div>
         <div className="p-4">
           <p className="text-xs text-muted">{s.season}{s.manufacturer ? ` · ${s.manufacturer}` : ""}</p>

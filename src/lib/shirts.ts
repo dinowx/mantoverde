@@ -4,7 +4,7 @@ import { supabaseAuth } from "@/lib/supabase/auth";
 export type Shirt = {
   id: string; slug: string; title: string; year: number | null; season: string | null;
   manufacturer: string | null; sponsor: string | null; category: "home" | "away" | "third";
-  image: string; avg: number | null; votes: number; owners: number; wanters: number; demo: boolean; featured: boolean; isRare: boolean; isUnlocked: boolean;
+  image: string; titles: string[]; avg: number | null; votes: number; owners: number; wanters: number; demo: boolean; featured: boolean; isRare: boolean; isUnlocked: boolean;
 };
 export type Filters = {
   q?: string; decade?: string; year?: string; manufacturer?: string; sponsor?: string;
@@ -25,7 +25,7 @@ const DEMO: Shirt[] = [
 ].map(([y,m,s,c,a,v,o,w], i) => ({
   id: `demo-${i+1}`, slug: `demo-${i+1}`, title: `Camisa demonstrativa ${i+1}`, year: y as number,
   season: `${y} (fictício)`, manufacturer: m as string, sponsor: s as string,
-  category: c as Shirt["category"], image: IMG, avg: a as number, votes: v as number,
+  category: c as Shirt["category"], image: IMG, titles: [], avg: a as number, votes: v as number,
   owners: o as number, wanters: w as number, demo: true, featured: i === 5, isRare: false, isUnlocked: true,
 }));
 
@@ -49,7 +49,7 @@ export async function getShirts(f: Filters = {}): Promise<Shirt[]> {
   if (!hasSupabase) return apply(DEMO, f);
   const sb = supabaseServer();
   const [{ data: shirts }, { data: ranks }] = await Promise.all([
-    sb.from("shirts").select("id,slug,title,year,season,manufacturer,sponsor,category,main_image_url,is_featured,is_rare").eq("is_published", true),
+    sb.from("shirts").select("id,slug,title,year,season,manufacturer,sponsor,category,main_image_url,related_titles,is_featured,is_rare").eq("is_published", true),
     sb.from("shirt_rankings").select("shirt_id,avg_score,votes,owners,wanters"),
   ]);
   const rk = new Map((ranks ?? []).map((r) => [r.shirt_id, r]));
@@ -57,6 +57,7 @@ export async function getShirts(f: Filters = {}): Promise<Shirt[]> {
     const r = rk.get(s.id);
     return { id: s.id, slug: s.slug, title: s.title, year: s.year, season: s.season,
       manufacturer: s.manufacturer, sponsor: s.sponsor, category: s.category, image: s.main_image_url,
+      titles: Array.isArray(s.related_titles) ? s.related_titles.filter((title): title is string => typeof title === "string" && title.trim().length > 0) : [],
       avg: r?.avg_score != null ? Number(r.avg_score) : null, votes: Number(r?.votes ?? 0),
       owners: Number(r?.owners ?? 0), wanters: Number(r?.wanters ?? 0), demo: false, featured: !!s.is_featured,
       isRare: !!s.is_rare, isUnlocked: !s.is_rare };

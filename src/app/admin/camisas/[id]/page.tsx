@@ -32,6 +32,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <label className="block text-sm text-muted">Categoria<select name="category" defaultValue={s?.category ?? "home"} className={f}><option value="home">Titular</option><option value="away">Reserva</option><option value="third">Terceiro</option></select></label>
       <label className="block text-sm text-muted">Descrição histórica (somente fatos verificáveis)<textarea name="description" rows={4} defaultValue={s?.description ?? ""} className={f} /></label>
       <label className="block text-sm text-muted">Curiosidades<textarea name="trivia" rows={3} defaultValue={s?.trivia ?? ""} className={f} /></label>
+      <label className="block text-sm text-muted">Títulos conquistados com esta camisa (um por linha)
+        <textarea name="related_titles" rows={4} defaultValue={Array.isArray(s?.related_titles) ? s.related_titles.join("\n") : ""} placeholder={"Ex.: Campeonato Brasileiro 2000\nCopa Libertadores 2001"} className={f} />
+      </label>
       {T("video_url", "URL do vídeo no YouTube (opcional)", { type: "url", maxLength: 2048, placeholder: "https://youtu.be/..." })}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="is_rare" defaultChecked={s?.is_rare} />
