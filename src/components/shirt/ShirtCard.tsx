@@ -2,10 +2,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { ShirtActions } from "./ShirtActions";
 
 export type ShirtCardData = {
   slug: string; title: string; season: string; image: string;
-  manufacturer?: string; titles?: string[]; avg?: number | null; votes?: number; demo?: boolean; isRare?: boolean; isUnlocked?: boolean;
+  shirtId: string; manufacturer?: string; titles?: string[]; avg?: number | null; votes?: number;
+  likes?: number; dislikes?: number; reaction?: 1 | -1 | null; demo?: boolean; isRare?: boolean; isUnlocked?: boolean;
 };
 
 export function ShirtCard({ s }: { s: ShirtCardData }) {
@@ -39,6 +41,10 @@ export function ShirtCard({ s }: { s: ShirtCardData }) {
           <p className="mt-1 text-sm text-brand-soft">{s.avg != null ? `★ ${s.avg.toFixed(1)} (${s.votes ?? 0})` : "Sem avaliações"}</p>
         </div>
       </Link>
+      <div className="border-t border-white/10 p-3">
+        <ShirtActions shirtId={s.shirtId} slug={s.slug} title={s.title} likes={s.likes ?? 0} dislikes={s.dislikes ?? 0}
+          initialReaction={s.reaction ?? null} demo={s.demo} />
+      </div>
     </motion.article>
   );
 }

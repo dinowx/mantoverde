@@ -11,6 +11,7 @@ import { getYouTubeVideoId } from "@/lib/youtube";
 import { RareShirtQuiz } from "@/components/shirt/RareShirtQuiz";
 import { publicRareQuizSchema } from "@/lib/rare-shirts";
 import { TryOnGuide } from "@/components/shirt/TryOnGuide";
+import { ShirtActions } from "@/components/shirt/ShirtActions";
 
 type P = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
@@ -65,6 +66,7 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
   }
   let extra: { description?: string; trivia?: string; video_url?: string | null } = {};
   let myScore: number | null = null, logged = false, myStatus: string | null = null;
+  let myReaction: 1 | -1 | null = null;
   if (hasSupabase) {
     const { data } = await supabaseServer().from("shirts").select("description,trivia,video_url").eq("id", s.id).maybeSingle();
     extra = data ?? {};
@@ -73,6 +75,10 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
     if (user) {
       const { data: r } = await (await supabaseAuth()).from("shirt_ratings").select("score").eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
       myScore = r ? Number(r.score) : null;
+      const { data: reaction, error: reactionError } = await (await supabaseAuth()).from("shirt_reactions")
+        .select("reaction").eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
+      if (reactionError) throw new Error(`Não foi possível carregar sua reação: ${reactionError.message}`);
+      myReaction = reaction?.reaction === 1 ? 1 : reaction?.reaction === -1 ? -1 : null;
       const { data: c } = await (await supabaseAuth()).from("shirt_collections").select("status").eq("shirt_id", s.id).eq("user_id", user.id).maybeSingle();
       myStatus = c?.status ?? null;
     }
@@ -90,6 +96,10 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
           {s.isRare && sp.quiz === "liberada" && <p role="status" className="mb-4 rounded-md bg-brand/20 p-3 text-sm text-brand-soft">Quiz acertado! Camisa desbloqueada para sua conta.</p>}
           {s.demo && <p className="mb-2 text-xs uppercase text-accent">Dados demonstrativos fictícios</p>}
           <h1 className="font-display text-5xl font-extrabold">{s.title}</h1>
+          <div className="mt-4">
+            <ShirtActions shirtId={s.id} slug={s.slug} title={s.title} likes={s.likes} dislikes={s.dislikes}
+              initialReaction={myReaction} demo={s.demo} />
+          </div>
           <dl className="mt-6 grid grid-cols-2 gap-4">
             {info.map(([k, v]) => v && <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
           </dl>

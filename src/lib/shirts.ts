@@ -4,7 +4,8 @@ import { supabaseAuth } from "@/lib/supabase/auth";
 export type Shirt = {
   id: string; slug: string; title: string; year: number | null; season: string | null;
   manufacturer: string | null; sponsor: string | null; category: "home" | "away" | "third";
-  image: string; titles: string[]; avg: number | null; votes: number; owners: number; wanters: number; demo: boolean; featured: boolean; isRare: boolean; isUnlocked: boolean;
+  image: string; titles: string[]; avg: number | null; votes: number; owners: number; wanters: number;
+  likes: number; dislikes: number; demo: boolean; featured: boolean; isRare: boolean; isUnlocked: boolean;
 };
 export type Filters = {
   q?: string; decade?: string; year?: string; manufacturer?: string; sponsor?: string;
@@ -26,7 +27,7 @@ const DEMO: Shirt[] = [
   id: `demo-${i+1}`, slug: `demo-${i+1}`, title: `Camisa demonstrativa ${i+1}`, year: y as number,
   season: `${y} (fictício)`, manufacturer: m as string, sponsor: s as string,
   category: c as Shirt["category"], image: IMG, titles: [], avg: a as number, votes: v as number,
-  owners: o as number, wanters: w as number, demo: true, featured: i === 5, isRare: false, isUnlocked: true,
+  owners: o as number, wanters: w as number, likes: 0, dislikes: 0, demo: true, featured: i === 5, isRare: false, isUnlocked: true,
 }));
 
 function apply(list: Shirt[], f: Filters) {
@@ -48,21 +49,45 @@ function apply(list: Shirt[], f: Filters) {
 export async function getShirts(f: Filters = {}): Promise<Shirt[]> {
   if (!hasSupabase) return apply(DEMO, f);
   const sb = supabaseServer();
-  const [{ data: shirts }, { data: ranks }] = await Promise.all([
+  const [{ data: shirts }, { data: ranks }, { data: reactions, error: reactionError }] = await Promise.all([
     sb.from("shirts").select("id,slug,title,year,season,manufacturer,sponsor,category,main_image_url,related_titles,is_featured,is_rare").eq("is_published", true),
     sb.from("shirt_rankings").select("shirt_id,avg_score,votes,owners,wanters"),
+    sb.from("shirt_reaction_counts").select("shirt_id,likes,dislikes"),
   ]);
+  if (reactionError) throw new Error(`Não foi possível carregar as reações das camisas: ${reactionError.message}`);
   const rk = new Map((ranks ?? []).map((r) => [r.shirt_id, r]));
+  const rc = new Map((reactions ?? []).map((r) => [r.shirt_id, r]));
   const list: Shirt[] = (shirts ?? []).map((s) => {
     const r = rk.get(s.id);
+    const reaction = rc.get(s.id);
     return { id: s.id, slug: s.slug, title: s.title, year: s.year, season: s.season,
       manufacturer: s.manufacturer, sponsor: s.sponsor, category: s.category, image: s.main_image_url,
       titles: Array.isArray(s.related_titles) ? s.related_titles.filter((title): title is string => typeof title === "string" && title.trim().length > 0) : [],
       avg: r?.avg_score != null ? Number(r.avg_score) : null, votes: Number(r?.votes ?? 0),
-      owners: Number(r?.owners ?? 0), wanters: Number(r?.wanters ?? 0), demo: false, featured: !!s.is_featured,
+      owners: Number(r?.owners ?? 0), wanters: Number(r?.wanters ?? 0),
+      likes: Number(reaction?.likes ?? 0), dislikes: Number(reaction?.dislikes ?? 0),
+      demo: false, featured: !!s.is_featured,
       isRare: !!s.is_rare, isUnlocked: !s.is_rare };
   });
   return apply(list, f);
+}
+
+export async function getMyShirtReactions(shirtIds: string[]): Promise<Map<string, 1 | -1>> {
+  const ids = shirtIds.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id));
+  if (!hasSupabase || ids.length === 0) return new Map();
+
+  const auth = await supabaseAuth();
+  const { data: { user }, error: authError } = await auth.auth.getUser();
+  if (authError && authError.name !== "AuthSessionMissingError") {
+    throw new Error(`Não foi possível verificar seu login: ${authError.message}`);
+  }
+  if (!user) return new Map();
+
+  const { data, error } = await auth.from("shirt_reactions").select("shirt_id,reaction").eq("user_id", user.id).in("shirt_id", ids);
+  if (error) throw new Error(`Não foi possível carregar suas reações: ${error.message}`);
+  const reactions = new Map<string, 1 | -1>();
+  for (const row of data ?? []) reactions.set(row.shirt_id, row.reaction === 1 ? 1 : -1);
+  return reactions;
 }
 
 export async function getShirtsForViewer(f: Filters = {}): Promise<Shirt[]> {
