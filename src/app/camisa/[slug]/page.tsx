@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getShirts, CATEGORY_LABEL } from "@/lib/shirts";
 import { hasSupabase, supabaseServer } from "@/lib/supabase/server";
 import { supabaseAuth } from "@/lib/supabase/auth";
-import { HoloStage } from "@/components/stage/HoloStage";
 import { Comments } from "@/components/shirt/Comments";
 import { rateShirt } from "@/features/ratings/actions";
 import { setCollectionStatus } from "@/features/collection/actions";
@@ -12,6 +11,7 @@ import { RareShirtQuiz } from "@/components/shirt/RareShirtQuiz";
 import { publicRareQuizSchema } from "@/lib/rare-shirts";
 import { TryOnGuide } from "@/components/shirt/TryOnGuide";
 import { ShirtActions } from "@/components/shirt/ShirtActions";
+import { ShirtGallery } from "@/components/shirt/ShirtGallery";
 
 type P = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await getShirts()).find((s) => s.slug === slug);
@@ -65,11 +65,16 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
     }
   }
   let extra: { description?: string; trivia?: string; video_url?: string | null } = {};
+  let gallery: { id: string; url: string; caption: string | null }[] = [];
   let myScore: number | null = null, logged = false, myStatus: string | null = null;
   let myReaction: 1 | -1 | null = null;
   if (hasSupabase) {
     const { data } = await supabaseServer().from("shirts").select("description,trivia,video_url").eq("id", s.id).maybeSingle();
     extra = data ?? {};
+    const { data: images, error: galleryError } = await supabaseServer().from("shirt_images")
+      .select("id,url,caption").eq("shirt_id", s.id).order("sort_order", { ascending: true });
+    if (galleryError) throw new Error(`Não foi possível carregar a galeria da camisa: ${galleryError.message}`);
+    gallery = images ?? [];
     const { data: { user } } = await (await supabaseAuth()).auth.getUser();
     logged = !!user;
     if (user) {
@@ -89,7 +94,7 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: s.title, image: s.image, ...(s.year ? { dateCreated: String(s.year) } : {}), ...(s.avg != null && s.votes > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: s.avg, bestRating: 10, worstRating: 0, ratingCount: s.votes } } : {}) }).replace(/</g, "\\u003c") }} />
-      <HoloStage src={s.image} alt={s.title} />
+      <ShirtGallery title={s.title} mainImage={s.image} images={gallery} />
       <div className="mt-10 grid gap-10 md:grid-cols-3">
         <div className="md:col-span-2">
           {s.isRare && sp.quiz === "liberada" && <p role="status" className="mb-4 rounded-md bg-brand/20 p-3 text-sm text-brand-soft">Quiz acertado! Camisa desbloqueada para sua conta.</p>}

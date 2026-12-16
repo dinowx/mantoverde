@@ -65,7 +65,21 @@ export async function saveShirt(fd: FormData) {
     p_questions: isRare ? quiz.data : null,
   });
   if (quizError) redirect(`${back}?erro=${enc(`Camisa salva, mas não foi possível salvar o quiz: ${quizError.message}`)}`);
-  for (const g of fd.getAll("gallery")) if (g instanceof File && g.size > 0) await sb.from("shirt_images").insert({ shirt_id: data!.id, url: await up(g) });
+  const galleryFiles = fd.getAll("gallery").filter((file): file is File => file instanceof File && file.size > 0);
+  if (galleryFiles.length > 0) {
+    const { data: lastImage, error: orderError } = await sb.from("shirt_images").select("sort_order")
+      .eq("shirt_id", data.id).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+    if (orderError) redirect(`${back}?erro=${enc(`Camisa salva, mas não foi possível ordenar a galeria: ${orderError.message}`)}`);
+    const firstOrder = Number(lastImage?.sort_order ?? -1) + 1;
+    for (const [index, image] of galleryFiles.entries()) {
+      const { error: galleryError } = await sb.from("shirt_images").insert({
+        shirt_id: data.id,
+        url: await up(image),
+        sort_order: firstOrder + index,
+      });
+      if (galleryError) redirect(`${back}?erro=${enc(`Camisa salva, mas uma imagem da galeria falhou: ${galleryError.message}`)}`);
+    }
+  }
   revalidatePath(`/camisa/${d.slug}`); revalidatePath("/museu"); revalidatePath("/");
   redirect(`/admin/camisas?ok=${enc("Camisa salva.")}`);
 }
