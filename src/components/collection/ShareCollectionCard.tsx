@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 type Shirt = {
+  id: string;
   title: string;
   year: number | null;
   season: string | null;
@@ -142,11 +143,21 @@ function downloadImage(blob: Blob, username: string) {
 }
 
 export function ShareCollectionCard({ username, total, shirts }: Props) {
+  const [selectedShirtIds, setSelectedShirtIds] = useState(() => shirts.slice(0, 4).map((shirt) => shirt.id));
+  const [selectionOpen, setSelectionOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const selectedShirts = shirts.filter((shirt) => selectedShirtIds.includes(shirt.id));
+  const requiredSelection = Math.min(shirts.length, 4);
+
+  function toggleShirt(id: string) {
+    setSelectedShirtIds((current) => current.includes(id)
+      ? current.filter((shirtId) => shirtId !== id)
+      : current.length < 4 ? [...current, id] : current);
+  }
 
   useEffect(() => {
     return () => {
@@ -159,10 +170,15 @@ export function ShareCollectionCard({ username, total, shirts }: Props) {
     setError(null);
     setStatus(null);
     try {
-      const images = await Promise.all(shirts.map((shirt) => loadShirtImage(shirt.main_image_url)));
-      const blob = await drawCard(username, total, shirts, images);
+      if (selectedShirts.length !== requiredSelection || selectedShirts.length === 0) {
+        setError(`Selecione ${requiredSelection} camisa(s) para gerar o card.`);
+        return;
+      }
+      const images = await Promise.all(selectedShirts.map((shirt) => loadShirtImage(shirt.main_image_url)));
+      const blob = await drawCard(username, total, selectedShirts, images);
       setImageBlob(blob);
       setPreviewUrl(URL.createObjectURL(blob));
+      setSelectionOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível gerar o card.");
     } finally {
@@ -208,12 +224,44 @@ export function ShareCollectionCard({ username, total, shirts }: Props) {
           <h2 className="font-display text-xl font-bold">Compartilhe sua coleção</h2>
           <p className="mt-1 text-sm text-muted">Gere um card com alguns mantos e o link do seu perfil público.</p>
         </div>
-        {!previewUrl && (
-          <button type="button" onClick={generateCard} disabled={busy} className="rounded-md bg-brand px-5 py-3 font-semibold text-void transition hover:bg-brand-soft disabled:cursor-wait disabled:opacity-60">
-            {busy ? "Preparando card..." : "Compartilhar coleção"}
+        {!previewUrl && shirts.length > 4 && (
+          <button type="button" onClick={() => setSelectionOpen((open) => !open)}
+            aria-expanded={selectionOpen} aria-controls="share-shirt-selection"
+            className="rounded-md border border-white/20 px-5 py-3 font-semibold transition hover:border-accent hover:text-accent">
+            {selectionOpen ? "Fechar seleção" : "Escolher as 4 camisas"}
+          </button>
+        )}
+        {!previewUrl && shirts.length > 0 && (
+          <button type="button" onClick={generateCard} disabled={busy || selectedShirts.length !== requiredSelection}
+            className="rounded-md bg-brand px-5 py-3 font-semibold text-void transition hover:bg-brand-soft disabled:cursor-wait disabled:opacity-60">
+            {busy ? "Preparando card..." : shirts.length > 4 ? `Gerar card (${selectedShirts.length}/4)` : "Compartilhar coleção"}
           </button>
         )}
       </div>
+      {!previewUrl && selectionOpen && shirts.length > 4 && (
+        <fieldset id="share-shirt-selection" className="mt-5 rounded-lg border border-white/10 p-4">
+          <legend className="px-2 font-semibold">Escolha quatro camisas</legend>
+          <p className="mb-3 text-sm text-muted">{selectedShirts.length} de 4 selecionadas.</p>
+          <div className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
+            {shirts.map((shirt) => {
+              const checked = selectedShirtIds.includes(shirt.id);
+              return (
+                <label key={shirt.id} className={`flex cursor-pointer items-center gap-3 rounded-md border p-2 transition ${
+                  checked ? "border-accent/60 bg-accent/10" : "border-white/10 hover:border-white/30"
+                }`}>
+                  <input type="checkbox" checked={checked} disabled={!checked && selectedShirtIds.length >= 4}
+                    onChange={() => toggleShirt(shirt.id)} className="accent-brand" />
+                  <Image src={shirt.main_image_url} alt="" width={56} height={64} className="h-16 w-14 shrink-0 rounded bg-void object-contain p-1" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{shirt.title}</span>
+                    <span className="block truncate text-xs text-muted">{[shirt.year?.toString(), shirt.season].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
       {previewUrl && (
         <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,360px)_1fr] md:items-start">
           <Image src={previewUrl} alt={`Card da coleção de @${username}`} width={540} height={675} unoptimized className="h-auto w-full rounded-lg border border-white/10" />

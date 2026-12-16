@@ -15,7 +15,6 @@ export function CollectionView({ username, isPublic, rows, achievements, favorit
   const fav = rows.find((r) => r.shirts.id === favoriteId)?.shirts;
   const shareShirts = [...have]
     .sort((a, b) => Number(b.shirts.id === favoriteId) - Number(a.shirts.id === favoriteId) || (b.shirts.year ?? 0) - (a.shirts.year ?? 0))
-    .slice(0, 4)
     .map((r) => r.shirts);
   return (
     <>
