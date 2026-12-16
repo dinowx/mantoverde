@@ -90,7 +90,6 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
     <div className="mx-auto max-w-7xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: s.title, image: s.image, ...(s.year ? { dateCreated: String(s.year) } : {}), ...(s.avg != null && s.votes > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: s.avg, bestRating: 10, worstRating: 0, ratingCount: s.votes } } : {}) }).replace(/</g, "\\u003c") }} />
       <HoloStage src={s.image} alt={s.title} />
-      <TryOnGuide imageUrl={s.image} slug={s.slug} />
       <div className="mt-10 grid gap-10 md:grid-cols-3">
         <div className="md:col-span-2">
           {s.isRare && sp.quiz === "liberada" && <p role="status" className="mb-4 rounded-md bg-brand/20 p-3 text-sm text-brand-soft">Quiz acertado! Camisa desbloqueada para sua conta.</p>}
@@ -142,6 +141,7 @@ export default async function ShirtPage({ params, searchParams }: P & { searchPa
           ) : <a href="/entrar" className="block rounded-md border border-white/20 py-2 text-center text-sm hover:border-accent">Entre para avaliar</a>}
         </aside>
       </div>
+      <TryOnGuide imageUrl={s.image} slug={s.slug} />
       {videoId && (
         <section className="mt-10">
           <h2 className="font-display text-2xl font-bold">Vídeo da camisa</h2>
