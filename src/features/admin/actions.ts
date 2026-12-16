@@ -29,6 +29,20 @@ const parseTitles = (value?: string) => {
   return [...new Set(titles)].slice(0, 30);
 };
 
+function getShirtStoragePath(url: string) {
+  try {
+    const imageUrl = new URL(url);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl || imageUrl.origin !== new URL(supabaseUrl).origin) return null;
+    const prefix = "/storage/v1/object/public/shirts/";
+    if (!imageUrl.pathname.startsWith(prefix)) return null;
+    const path = decodeURIComponent(imageUrl.pathname.slice(prefix.length));
+    return /^[a-z0-9-]{3,80}\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/i.test(path) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveShirt(fd: FormData) {
   const { sb } = await requireRole(["admin"]);
   const id = String(fd.get("id") ?? "");
@@ -82,6 +96,35 @@ export async function saveShirt(fd: FormData) {
   }
   revalidatePath(`/camisa/${d.slug}`); revalidatePath("/museu"); revalidatePath("/");
   redirect(`/admin/camisas?ok=${enc("Camisa salva.")}`);
+}
+
+export async function deleteShirtGalleryImage(fd: FormData) {
+  const { sb } = await requireRole(["admin"]);
+  const parsed = z.object({ shirtId: uuid, imageId: uuid }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) redirect(`/admin/camisas?erro=${enc("Imagem inválida.")}`);
+  const { shirtId, imageId } = parsed.data;
+  const back = `/admin/camisas/${shirtId}`;
+
+  const [{ data: shirt, error: shirtError }, { data: image, error: imageError }] = await Promise.all([
+    sb.from("shirts").select("slug").eq("id", shirtId).maybeSingle(),
+    sb.from("shirt_images").select("id,url").eq("id", imageId).eq("shirt_id", shirtId).maybeSingle(),
+  ]);
+  if (shirtError) redirect(`${back}?erro=${enc(`Não foi possível localizar a camisa: ${shirtError.message}`)}`);
+  if (!shirt) redirect(`/admin/camisas?erro=${enc("Camisa não encontrada.")}`);
+  if (imageError) redirect(`${back}?erro=${enc(`Não foi possível carregar a imagem: ${imageError.message}`)}`);
+  if (!image) redirect(`${back}?erro=${enc("Imagem da galeria não encontrada.")}`);
+
+  const storagePath = getShirtStoragePath(image.url);
+  if (!storagePath) redirect(`${back}?erro=${enc("Não foi possível identificar o arquivo desta imagem no bucket de camisas.")}`);
+  const { error: storageError } = await sb.storage.from("shirts").remove([storagePath]);
+  if (storageError) redirect(`${back}?erro=${enc(`Não foi possível apagar o arquivo: ${storageError.message}`)}`);
+
+  const { error: deleteError } = await sb.from("shirt_images").delete().eq("id", imageId).eq("shirt_id", shirtId);
+  if (deleteError) redirect(`${back}?erro=${enc(`Arquivo apagado, mas não foi possível remover o registro da galeria: ${deleteError.message}`)}`);
+
+  revalidatePath(`/camisa/${shirt.slug}`);
+  revalidatePath(back);
+  redirect(`${back}?ok=${enc("Imagem removida da galeria.")}`);
 }
 
 export async function setShirtFlags(fd: FormData) {
